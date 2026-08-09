@@ -5,11 +5,6 @@ Page 2: Quantitative Analytics & Tail-Risk Diagnostics.
 import os
 import sys
 
-# Ensure project root directory is in sys.path
-ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-if ROOT_DIR not in sys.path:
-    sys.path.insert(0, ROOT_DIR)
-
 import numpy as np
 import pandas as pd
 import streamlit as st
@@ -34,6 +29,87 @@ from utils.state_management import (
     require_auth,
     render_sidebar,
 )
+
+# Ensure project root directory is in sys.path
+ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
+
+
+@st.cache_data(show_spinner="Computing portfolio risk metrics...")
+def compute_portfolio_risk_metrics(port_series, rf_rate):
+    sharpe = SharpeRatio(port_series, risk_free_rate=rf_rate)
+    sortino = SortinoRatio(port_series, risk_free_rate=rf_rate)
+    max_dd = MaximumDrawdown(port_series)
+    var_95 = ValueAtRisk(port_series, confidence_level=0.95)
+    cvar_95 = ConditionalVaR(port_series, confidence_level=0.95)
+    return {
+        "sharpe": sharpe,
+        "sortino": sortino,
+        "max_dd": max_dd,
+        "var_95": var_95,
+        "cvar_95": cvar_95,
+    }
+
+def compute_asset_metrics(
+    returns_df,
+    portfolio_tickers,
+    asset_classes,
+    weights,
+    benchmark_series,
+    rf_rate,
+):
+    metrics_list = []
+
+    for ticker in portfolio_tickers:
+        s = returns_df[ticker]
+
+        stats = compute_all_risk_metrics(
+            s,
+            benchmark_returns=benchmark_series,
+            risk_free_rate=rf_rate,
+        )
+
+        stats["Ticker"] = ticker
+        stats["Asset Class"] = asset_classes.get(ticker, "Unknown")
+        stats["Portfolio Weight (%)"] = weights.get(ticker, 0.0) * 100
+
+        metrics_list.append(stats)
+
+    return pd.DataFrame(metrics_list)
+
+@st.cache_data(show_spinner="Computing tail risk metrics...")
+def compute_tail_risk_metrics(port_series):
+    var_99 = ValueAtRisk(port_series, 0.99)
+    cvar_99 = ConditionalVaR(port_series, 0.99)
+    calmar = CalmarRatio(port_series)
+    ulcer = UlcerIndex(port_series)
+    return {
+        "var_99": var_99,
+        "cvar_99": cvar_99,
+        "calmar": calmar,
+        "ulcer": ulcer,
+    }
+
+@st.cache_data(show_spinner="Computing correlation matrix...")
+def compute_correlation_matrix(returns_df):
+    return returns_df.corr()
+
+@st.cache_data(show_spinner="Computing denoised covariance...")
+def compute_denoised_covariance(returns_df, portfolio_tickers):
+    q_ratio = len(returns_df) / len(portfolio_tickers)
+    denoiser = MarcenkoPasturDenoiser()
+    denoised_cov = denoiser.denoise_covariance(returns_df.cov().values, q_ratio)
+    return pd.DataFrame(
+        denoised_cov, index=portfolio_tickers, columns=portfolio_tickers
+    )
+
+@st.cache_data(show_spinner="Computing drawdown series...")
+def compute_drawdown_series(port_series):
+    cum_ret = (1 + port_series).cumprod()
+    peak = cum_ret.cummax()
+    drawdown = (cum_ret - peak) / peak
+    return drawdown
 
 st.set_page_config(
     page_title="Analytics - Risk Diagnostics", page_icon="📊", layout="wide"
@@ -85,22 +161,18 @@ st.subheader("Executive Risk & Return Metrics")
 
 col1, col2, col3, col4, col5 = st.columns(5)
 
-sharpe = SharpeRatio(port_series, risk_free_rate=rf_rate)
-sortino = SortinoRatio(port_series, risk_free_rate=rf_rate)
-max_dd = MaximumDrawdown(port_series)
-var_95 = ValueAtRisk(port_series, confidence_level=0.95)
-cvar_95 = ConditionalVaR(port_series, confidence_level=0.95)
+risk_metrics = compute_portfolio_risk_metrics(port_series, rf_rate)
 
 with col1:
     st.metric("Annualized Return", f"{port_series.mean() * 252 * 100:.2f}%")
 with col2:
     st.metric("Annualized Volatility", f"{port_series.std() * np.sqrt(252) * 100:.2f}%")
 with col3:
-    st.metric("Sharpe Ratio", f"{sharpe:.2f}")
+    st.metric("Sharpe Ratio", f"{risk_metrics['sharpe']:.2f}")
 with col4:
-    st.metric("Sortino Ratio", f"{sortino:.2f}")
+    st.metric("Sortino Ratio", f"{risk_metrics['sortino']:.2f}")
 with col5:
-    st.metric("Max Drawdown", f"{max_dd * 100:.2f}%")
+    st.metric("Max Drawdown", f"{risk_metrics['max_dd'] * 100:.2f}%")
 
 st.markdown("---")
 
@@ -117,21 +189,11 @@ tab_breakdown, tab_tailrisk, tab_correlation, tab_denoise = st.tabs(
 with tab_breakdown:
     st.subheader("Per-Asset Quantitative Diagnostics")
 
-    metrics_list = []
-    for ticker in portfolio_tickers:
-        s = returns_df[ticker]
-        stats = compute_all_risk_metrics(
-            s, benchmark_returns=benchmark_series, risk_free_rate=rf_rate
-        )
-        stats["Ticker"] = ticker
-        stats["Asset Class"] = next(
-            (a.asset_class.value for a in portfolio.asset_values if a.ticker == ticker),
-            "Unknown",
-        )
-        stats["Portfolio Weight (%)"] = portfolio.weights.get(ticker, 0.0) * 100
-        metrics_list.append(stats)
+    # Extract asset classes and weights from portfolio
+    asset_classes = {asset.ticker: asset.asset_class.value for asset in portfolio.asset_values.keys()}
+    weights = portfolio.weights
 
-    df_metrics = pd.DataFrame(metrics_list)
+    df_metrics = compute_asset_metrics(returns_df, portfolio_tickers, asset_classes, weights, benchmark_series, rf_rate)
 
     # Reorder columns
     cols_order = [
@@ -168,22 +230,22 @@ with tab_breakdown:
 with tab_tailrisk:
     st.subheader("Tail Risk & Drawdown Profile")
 
+    tail_metrics = compute_tail_risk_metrics(port_series)
+
     c_t1, c_t2, c_t3, c_t4 = st.columns(4)
     with c_t1:
-        st.metric("Value at Risk (99%)", f"{ValueAtRisk(port_series, 0.99) * 100:.2f}%")
+        st.metric("Value at Risk (99%)", f"{tail_metrics['var_99'] * 100:.2f}%")
     with c_t2:
         st.metric(
-            "Conditional VaR (99%)", f"{ConditionalVaR(port_series, 0.99) * 100:.2f}%"
+            "Conditional VaR (99%)", f"{tail_metrics['cvar_99'] * 100:.2f}%"
         )
     with c_t3:
-        st.metric("Calmar Ratio", f"{CalmarRatio(port_series):.2f}")
+        st.metric("Calmar Ratio", f"{tail_metrics['calmar']:.2f}")
     with c_t4:
-        st.metric("Ulcer Index", f"{UlcerIndex(port_series):.2f}")
+        st.metric("Ulcer Index", f"{tail_metrics['ulcer']:.2f}")
 
     st.markdown("### Cumulative Drawdown Underwater Chart")
-    cum_ret = (1 + port_series).cumprod()
-    peak = cum_ret.cummax()
-    drawdown = (cum_ret - peak) / peak
+    drawdown = compute_drawdown_series(port_series)
 
     try:
         import plotly.express as px
@@ -208,7 +270,7 @@ with tab_tailrisk:
 with tab_correlation:
     st.subheader("Asset Correlation Matrix")
 
-    corr_matrix = returns_df.corr()
+    corr_matrix = compute_correlation_matrix(returns_df)
     try:
         import plotly.express as px
 
@@ -237,13 +299,7 @@ with tab_denoise:
         "Filters out random sample noise from empirical covariance matrices using Random Matrix Theory (RMT)."
     )
 
-    q_ratio = len(returns_df) / len(portfolio_tickers)
-    denoiser = MarcenkoPasturDenoiser()
-    denoised_cov = denoiser.denoise_covariance(returns_df.cov().values, q_ratio)
-
-    df_denoised_cov = pd.DataFrame(
-        denoised_cov, index=portfolio_tickers, columns=portfolio_tickers
-    )
+    df_denoised_cov = compute_denoised_covariance(returns_df, portfolio_tickers)
     st.write("**Denoised Covariance Matrix (Annualized)**:")
     st.dataframe((df_denoised_cov * 252).style.format("{:.4f}"), width="stretch")
 
