@@ -16,6 +16,80 @@ from utils.state_management import (
     render_sidebar,
 )
 
+@st.cache_data(show_spinner="Computing backtest strategy returns...")
+def compute_strategy_returns(returns_df, portfolio_tickers, portfolio, opt_res, benchmark_series):
+    # Current Allocation Returns
+    curr_weights = np.array([portfolio.weights.get(t, 0.0) for t in portfolio_tickers])
+    if np.sum(curr_weights) > 0:
+        curr_weights /= np.sum(curr_weights)
+    current_strat_returns = returns_df.values @ curr_weights
+
+    # Optimized Allocation Returns
+    if opt_res is not None:
+        opt_weights = np.array(
+            [
+                opt_res.weights.get(t, 1.0 / len(portfolio_tickers))
+                for t in portfolio_tickers
+            ]
+        )
+        if np.sum(opt_weights) > 0:
+            opt_weights /= np.sum(opt_weights)
+        opt_strat_returns = returns_df.values @ opt_weights
+        opt_name = f"Optimized ({opt_res.method})"
+    else:
+        opt_weights = np.full(len(portfolio_tickers), 1.0 / len(portfolio_tickers))
+        opt_strat_returns = returns_df.values @ opt_weights
+        opt_name = "Equal-Weight Anchor"
+
+    # Benchmark Returns
+    bench_returns = benchmark_series.reindex(returns_df.index).fillna(0.0).values
+
+    df_backtest = pd.DataFrame(
+        {
+            "Current Portfolio": current_strat_returns,
+            opt_name: opt_strat_returns,
+            "Benchmark (S&P 500)": bench_returns,
+        },
+        index=returns_df.index,
+    )
+    return df_backtest, opt_name
+
+@st.cache_data(show_spinner="Computing performance metrics...")
+def compute_performance_metrics(df_backtest, initial_capital, rf_rate):
+    cum_growth = (1 + df_backtest).cumprod() * initial_capital
+
+    perf_rows = []
+    for col in df_backtest.columns:
+        ret_series = df_backtest[col]
+        total_ret = (cum_growth[col].iloc[-1] / initial_capital) - 1.0
+        cagr = (1 + total_ret) ** (252.0 / len(ret_series)) - 1.0
+        ann_vol = ret_series.std() * np.sqrt(252)
+        sharpe = SharpeRatio(ret_series, risk_free_rate=rf_rate)
+        sortino = SortinoRatio(ret_series, risk_free_rate=rf_rate)
+        mdd = MaximumDrawdown(ret_series)
+        var95 = ValueAtRisk(ret_series, 0.95)
+
+        perf_rows.append(
+            {
+                "Strategy": col,
+                "End Value ($)": cum_growth[col].iloc[-1],
+                "Total Return (%)": total_ret * 100,
+                "CAGR (%)": cagr * 100,
+                "Annual Volatility (%)": ann_vol * 100,
+                "Sharpe Ratio": sharpe,
+                "Sortino Ratio": sortino,
+                "Max Drawdown (%)": mdd * 100,
+                "VaR 95% (%)": var95 * 100,
+            }
+        )
+
+    df_perf = pd.DataFrame(perf_rows)
+    return df_perf, cum_growth
+
+@st.cache_data(show_spinner="Computing rolling volatility...")
+def compute_rolling_volatility(df_backtest):
+    return df_backtest.rolling(60).std() * np.sqrt(252) * 100.0
+
 st.set_page_config(
     page_title="Backtesting - Strategy Performance", page_icon="📈", layout="wide"
 )
@@ -77,41 +151,9 @@ st.info(
     f"**Historical Timeline**: {len(returns_df)} Trading Days Total | **In-Sample Train**: {len(in_sample_returns)} Days | **Out-of-Sample Test**: {len(out_sample_returns)} Days"
 )
 
-# Calculate Strategy Returns
-# 1. Current Allocation Returns
-curr_weights = np.array([portfolio.weights.get(t, 0.0) for t in portfolio_tickers])
-if np.sum(curr_weights) > 0:
-    curr_weights /= np.sum(curr_weights)
-
-current_strat_returns = out_sample_returns.values @ curr_weights
-
-# 2. Optimized Allocation Returns
-if opt_res is not None:
-    opt_weights = np.array(
-        [
-            opt_res.weights.get(t, 1.0 / len(portfolio_tickers))
-            for t in portfolio_tickers
-        ]
-    )
-    if np.sum(opt_weights) > 0:
-        opt_weights /= np.sum(opt_weights)
-    opt_strat_returns = out_sample_returns.values @ opt_weights
-    opt_name = f"Optimized ({opt_res.method})"
-else:
-    opt_weights = np.full(len(portfolio_tickers), 1.0 / len(portfolio_tickers))
-    opt_strat_returns = out_sample_returns.values @ opt_weights
-    opt_name = "Equal-Weight Anchor"
-
-# 3. Benchmark Returns
-bench_returns = benchmark_series.reindex(out_sample_returns.index).fillna(0.0).values
-
-df_backtest = pd.DataFrame(
-    {
-        "Current Portfolio": current_strat_returns,
-        opt_name: opt_strat_returns,
-        "Benchmark (S&P 500)": bench_returns,
-    },
-    index=out_sample_returns.index,
+# Calculate Strategy Returns using cached function
+df_backtest, opt_name = compute_strategy_returns(
+    out_sample_returns, portfolio_tickers, portfolio, opt_res, benchmark_series
 )
 
 # Cumulative Growth of $Initial
@@ -147,32 +189,7 @@ st.markdown("---")
 # --- Performance Ratios Comparison Table ---
 st.subheader("Strategy Performance Summary Table")
 
-perf_rows = []
-for col in df_backtest.columns:
-    ret_series = df_backtest[col]
-    total_ret = (cum_growth[col].iloc[-1] / initial_capital) - 1.0
-    cagr = (1 + total_ret) ** (252.0 / len(ret_series)) - 1.0
-    ann_vol = ret_series.std() * np.sqrt(252)
-    sharpe = SharpeRatio(ret_series, risk_free_rate=rf_rate)
-    sortino = SortinoRatio(ret_series, risk_free_rate=rf_rate)
-    mdd = MaximumDrawdown(ret_series)
-    var95 = ValueAtRisk(ret_series, 0.95)
-
-    perf_rows.append(
-        {
-            "Strategy": col,
-            "End Value ($)": cum_growth[col].iloc[-1],
-            "Total Return (%)": total_ret * 100,
-            "CAGR (%)": cagr * 100,
-            "Annual Volatility (%)": ann_vol * 100,
-            "Sharpe Ratio": sharpe,
-            "Sortino Ratio": sortino,
-            "Max Drawdown (%)": mdd * 100,
-            "VaR 95% (%)": var95 * 100,
-        }
-    )
-
-df_perf = pd.DataFrame(perf_rows)
+df_perf, cum_growth = compute_performance_metrics(df_backtest, initial_capital, rf_rate)
 st.dataframe(
     df_perf.style.format(
         {
@@ -191,7 +208,7 @@ st.dataframe(
 
 # --- Rolling Risk Diagnostics ---
 st.markdown("### Rolling 60-Day Volatility")
-rolling_vol = df_backtest.rolling(60).std() * np.sqrt(252) * 100.0
+rolling_vol = compute_rolling_volatility(df_backtest)
 
 try:
     fig_rvol = px.line(

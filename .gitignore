@@ -10,3 +10,8 @@ wheels/
 .venv
 .streamlit/secrets.toml
 .env
+
+# AI
+.claude
+.opencode
+.agents
