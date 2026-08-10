@@ -17,9 +17,9 @@ from utils.state_management import (
 )
 
 @st.cache_data(show_spinner="Computing backtest strategy returns...")
-def compute_strategy_returns(returns_df, portfolio_tickers, portfolio, opt_res, benchmark_series):
+def compute_strategy_returns(returns_df, portfolio_tickers, portfolio_weights, opt_res, benchmark_series):
     # Current Allocation Returns
-    curr_weights = np.array([portfolio.weights.get(t, 0.0) for t in portfolio_tickers])
+    curr_weights = np.array([portfolio_weights.get(t, 0.0) for t in portfolio_tickers])
     if np.sum(curr_weights) > 0:
         curr_weights /= np.sum(curr_weights)
     current_strat_returns = returns_df.values @ curr_weights
@@ -153,7 +153,7 @@ st.info(
 
 # Calculate Strategy Returns using cached function
 df_backtest, opt_name = compute_strategy_returns(
-    out_sample_returns, portfolio_tickers, portfolio, opt_res, benchmark_series
+    out_sample_returns, portfolio_tickers, portfolio.weights, opt_res, benchmark_series
 )
 
 # Cumulative Growth of $Initial
