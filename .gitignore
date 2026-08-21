@@ -15,3 +15,5 @@ wheels/
 .claude
 .opencode
 .agents
+opencode.json
+skills-lock.json
