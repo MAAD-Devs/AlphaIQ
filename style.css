@@ -1,9 +1,63 @@
 /* Custom Dark Mode & Glassmorphism Design System for Streamlit Dashboard */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@400;500;600;700;800&display=swap');
+
+:root {
+  /* Typography Scale - Fluid, role-based */
+  --type-scale-xs: 0.75rem;    /* 12px - metadata, captions */
+  --type-scale-sm: 0.875rem;   /* 14px - labels, secondary */
+  --type-scale-base: 1rem;     /* 16px - body copy */
+  --type-scale-lg: 1.125rem;   /* 18px - lead, subtext */
+  --type-scale-xl: 1.375rem;   /* 22px - small headings */
+  --type-scale-2xl: 1.75rem;   /* 28px - section headings */
+  --type-scale-3xl: 2.25rem;   /* 36px - page titles */
+  --type-scale-4xl: 3rem;      /* 48px - hero/display */
+
+  /* Font Families */
+  --font-heading: 'Syne', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+  --font-ui: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Font Weights */
+  --weight-light: 300;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-extrabold: 800;
+
+  /* Line Heights - tuned per role */
+  --leading-tight: 1.15;
+  --leading-snug: 1.35;
+  --leading-normal: 1.55;
+  --leading-relaxed: 1.7;
+
+  /* Letter Spacing */
+  --tracking-tight: -0.02em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.02em;
+  --tracking-wider: 0.05em;
+  --tracking-widest: 0.1em;
+
+  /* Role-based tokens */
+  --font-display: var(--font-heading);
+  --font-heading: var(--font-heading);
+  --font-body: var(--font-body);
+  --font-label: var(--font-ui);
+  --font-metric: var(--font-mono);
+  --font-caption: var(--font-ui);
+  --font-code: var(--font-mono);
+}
 
 html, body, [class*="st-"] {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: var(--font-body);
+    font-size: var(--type-scale-base);
+    line-height: var(--leading-normal);
+    font-weight: var(--weight-regular);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
 }
 
 /* Restore font-family for Streamlit's built-in Material Symbols/Icons so sidebar controls render properly */
@@ -13,10 +67,29 @@ html, body, [class*="st-"] {
     font-family: 'Material Symbols Outlined', 'Material Symbols Rounded', 'Material Symbols Sharp', 'Material Icons' !important;
 }
 
+/* Heading System - Syne for authority and distinction */
 h1, h2, h3, h4, h5, h6 {
-    font-family: 'Outfit', sans-serif !important;
-    font-weight: 600 !important;
-    letter-spacing: -0.02em !important;
+    font-family: var(--font-heading) !important;
+    font-weight: var(--weight-semibold) !important;
+    letter-spacing: var(--tracking-tight) !important;
+    line-height: var(--leading-tight) !important;
+    color: #f8fafc !important;
+}
+
+h1 { font-size: var(--type-scale-4xl) !important; font-weight: var(--weight-extrabold) !important; }
+h2 { font-size: var(--type-scale-3xl) !important; font-weight: var(--weight-bold) !important; }
+h3 { font-size: var(--type-scale-2xl) !important; font-weight: var(--weight-semibold) !important; }
+h4 { font-size: var(--type-scale-xl) !important; font-weight: var(--weight-semibold) !important; }
+h5 { font-size: var(--type-scale-lg) !important; font-weight: var(--weight-medium) !important; }
+h6 { font-size: var(--type-scale-base) !important; font-weight: var(--weight-medium) !important; }
+
+/* Streamlit-specific heading overrides */
+.stMarkdown h1, .stMarkdown h2, .stMarkdown h3,
+.stMarkdown h4, .stMarkdown h5, .stMarkdown h6 {
+    font-family: var(--font-heading) !important;
+    font-weight: var(--weight-semibold) !important;
+    letter-spacing: var(--tracking-tight) !important;
+    line-height: var(--leading-tight) !important;
 }
 
 /* Page background */
@@ -43,20 +116,28 @@ h1, h2, h3, h4, h5, h6 {
     transform: translateY(-2px);
 }
 
-/* Gradient Header Text */
+/* Gradient Header Text - Display Role */
 .gradient-header {
     background: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
-    font-size: 2.5rem;
-    font-weight: 700;
+    background-clip: text;
+    font-family: var(--font-display) !important;
+    font-size: var(--type-scale-4xl) !important;
+    font-weight: var(--weight-extrabold) !important;
+    letter-spacing: var(--tracking-tight) !important;
+    line-height: var(--leading-tight) !important;
     margin-bottom: 0.5rem;
 }
 
 .gradient-subtext {
+    font-family: var(--font-body) !important;
+    font-size: var(--type-scale-lg) !important;
+    font-weight: var(--weight-regular) !important;
+    line-height: var(--leading-relaxed) !important;
     color: #94a3b8;
-    font-size: 1.1rem;
     margin-bottom: 1.5rem;
+    max-width: 65ch;
 }
 
 /* Metric Card Customization */
@@ -69,38 +150,73 @@ div[data-testid="stMetric"] {
 }
 
 div[data-testid="stMetricLabel"] {
+    font-family: var(--font-label) !important;
+    font-size: var(--type-scale-xs) !important;
+    font-weight: var(--weight-semibold) !important;
+    letter-spacing: var(--tracking-widest) !important;
+    text-transform: uppercase !important;
     color: #94a3b8 !important;
-    font-size: 0.875rem !important;
-    font-weight: 500 !important;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    line-height: var(--leading-snug) !important;
 }
 
 div[data-testid="stMetricValue"] {
+    font-family: var(--font-metric) !important;
+    font-size: var(--type-scale-2xl) !important;
+    font-weight: var(--weight-semibold) !important;
+    font-variant-numeric: tabular-nums !important;
+    line-height: var(--leading-tight) !important;
+    letter-spacing: var(--tracking-tight) !important;
     color: #f8fafc !important;
-    font-size: 1.75rem !important;
-    font-weight: 700 !important;
-    font-family: 'Outfit', sans-serif !important;
+}
+
+div[data-testid="stMetricDelta"] {
+    font-family: var(--font-metric) !important;
+    font-size: var(--type-scale-sm) !important;
+    font-weight: var(--weight-medium) !important;
+    font-variant-numeric: tabular-nums !important;
+    line-height: var(--leading-normal) !important;
 }
 
 /* Sidebar styling */
 section[data-testid="stSidebar"] {
     background: #0f172a !important;
     border-right: 1px solid rgba(255, 255, 255, 0.08);
+    font-family: var(--font-body) !important;
+    font-size: var(--type-scale-sm) !important;
+    line-height: var(--leading-normal) !important;
 }
 
 section[data-testid="stSidebar"] .stMarkdown h1 {
-    font-size: 1.5rem !important;
+    font-family: var(--font-heading) !important;
+    font-size: var(--type-scale-xl) !important;
+    font-weight: var(--weight-bold) !important;
+    letter-spacing: var(--tracking-tight) !important;
+    line-height: var(--leading-tight) !important;
     color: #818cf8 !important;
+}
+
+section[data-testid="stSidebar"] label,
+section[data-testid="stSidebar"] .stSelectbox label,
+section[data-testid="stSidebar"] .stNumberInput label,
+section[data-testid="stSidebar"] .stSlider label {
+    font-family: var(--font-label) !important;
+    font-size: var(--type-scale-xs) !important;
+    font-weight: var(--weight-semibold) !important;
+    letter-spacing: var(--tracking-wider) !important;
+    text-transform: uppercase !important;
+    color: #94a3b8 !important;
 }
 
 /* Buttons */
 .stButton > button {
+    font-family: var(--font-label) !important;
+    font-size: var(--type-scale-sm) !important;
+    font-weight: var(--weight-semibold) !important;
+    letter-spacing: var(--tracking-wide) !important;
     background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%) !important;
     color: #ffffff !important;
     border: none !important;
     border-radius: 10px !important;
-    font-weight: 600 !important;
     padding: 10px 24px !important;
     transition: all 0.2s ease !important;
     box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3) !important;
@@ -112,23 +228,57 @@ section[data-testid="stSidebar"] .stMarkdown h1 {
     background: linear-gradient(135deg, #4338ca 0%, #6d28d9 100%) !important;
 }
 
+.stButton > button[kind="primary"] {
+    font-weight: var(--weight-bold) !important;
+}
+
 /* Dataframe & Table styling */
 .stDataFrame {
     border: 1px solid rgba(255, 255, 255, 0.08) !important;
     border-radius: 12px !important;
     overflow: hidden;
+    font-family: var(--font-body) !important;
+    font-size: var(--type-scale-sm) !important;
+    line-height: var(--leading-normal) !important;
 }
 
-/* Badge Pills */
+.stDataFrame thead th {
+    font-family: var(--font-label) !important;
+    font-size: var(--type-scale-xs) !important;
+    font-weight: var(--weight-semibold) !important;
+    letter-spacing: var(--tracking-wider) !important;
+    text-transform: uppercase !important;
+    background: rgba(30, 41, 59, 0.8) !important;
+    color: #94a3b8 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.stDataFrame tbody td {
+    font-family: var(--font-body) !important;
+    font-size: var(--type-scale-sm) !important;
+    line-height: var(--leading-normal) !important;
+}
+
+.stDataFrame tbody td:first-child,
+.stDataFrame tbody td[data-column*="Ticker"],
+.stDataFrame tbody td[data-column*="Asset"] {
+    font-family: var(--font-metric) !important;
+    font-variant-numeric: tabular-nums !important;
+    font-weight: var(--weight-medium) !important;
+}
+
+/* Badge Pills - Label Role */
 .badge-pill {
     display: inline-block;
-    padding: 4px 12px;
+    padding: 4px 10px;
     border-radius: 9999px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    font-family: var(--font-label) !important;
+    font-size: var(--type-scale-xs) !important;
+    font-weight: var(--weight-semibold) !important;
+    letter-spacing: var(--tracking-widest) !important;
+    text-transform: uppercase !important;
     margin-right: 6px;
+    line-height: var(--leading-snug) !important;
 }
 
 .badge-equity { background: rgba(59, 130, 246, 0.2); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.4); }
@@ -138,14 +288,213 @@ section[data-testid="stSidebar"] .stMarkdown h1 {
 .badge-annuity { background: rgba(236, 72, 153, 0.2); color: #f472b6; border: 1px solid rgba(236, 72, 153, 0.4); }
 .badge-cash { background: rgba(100, 116, 139, 0.2); color: #cbd5e1; border: 1px solid rgba(100, 116, 139, 0.4); }
 
-/* Footer / Disclaimer box */
+/* Footer / Disclaimer box - Caption Role */
 .fred-disclaimer {
     background: rgba(15, 23, 42, 0.8);
     border: 1px dashed rgba(255, 255, 255, 0.15);
     border-radius: 8px;
     padding: 12px 16px;
-    font-size: 0.8rem;
+    font-family: var(--font-caption) !important;
+    font-size: var(--type-scale-xs) !important;
+    font-weight: var(--weight-regular) !important;
+    line-height: var(--leading-relaxed) !important;
+    letter-spacing: var(--tracking-normal) !important;
     color: #94a3b8;
     margin-top: 40px;
     text-align: center;
+}
+
+/* Streamlit Tabs */
+.stTabs [data-baseweb="tab-list"] {
+    gap: 8px;
+    background: transparent !important;
+}
+
+.stTabs [data-baseweb="tab"] {
+    font-family: var(--font-label) !important;
+    font-size: var(--type-scale-sm) !important;
+    font-weight: var(--weight-semibold) !important;
+    letter-spacing: var(--tracking-wide) !important;
+    text-transform: uppercase !important;
+    background: rgba(30, 41, 59, 0.5) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 10px !important;
+    padding: 10px 20px !important;
+    color: #94a3b8 !important;
+    transition: all 0.2s ease !important;
+}
+
+.stTabs [data-baseweb="tab"]:hover {
+    background: rgba(79, 70, 229, 0.2) !important;
+    border-color: rgba(99, 102, 241, 0.4) !important;
+    color: #e2e8f0 !important;
+}
+
+.stTabs [aria-selected="true"] {
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%) !important;
+    border-color: transparent !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3) !important;
+}
+
+/* Form Inputs */
+.stTextInput input,
+.stTextArea textarea,
+.stNumberInput input,
+.stSelectbox [data-baseweb="select"] > div,
+.stDateInput input {
+    font-family: var(--font-body) !important;
+    font-size: var(--type-scale-base) !important;
+    line-height: var(--leading-normal) !important;
+    background: rgba(30, 41, 59, 0.6) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-radius: 8px !important;
+    color: #f8fafc !important;
+    padding: 10px 14px !important;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.stTextInput input:focus,
+.stTextArea textarea:focus,
+.stNumberInput input:focus,
+.stSelectbox [data-baseweb="select"] > div:focus-within {
+    border-color: #6366f1 !important;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2) !important;
+    outline: none !important;
+}
+
+.stTextInput label,
+.stTextArea label,
+.stNumberInput label,
+.stSelectbox label,
+.stDateInput label,
+.stSlider label,
+.stMultiSelect label {
+    font-family: var(--font-label) !important;
+    font-size: var(--type-scale-xs) !important;
+    font-weight: var(--weight-semibold) !important;
+    letter-spacing: var(--tracking-wider) !important;
+    text-transform: uppercase !important;
+    color: #94a3b8 !important;
+    margin-bottom: 6px !important;
+    display: block !important;
+}
+
+/* Code & Pre blocks */
+code, pre, .stCodeBlock {
+    font-family: var(--font-code) !important;
+    font-size: var(--type-scale-sm) !important;
+    line-height: var(--leading-normal) !important;
+    font-variant-numeric: tabular-nums !important;
+}
+
+.stCodeBlock code {
+    font-size: var(--type-scale-sm) !important;
+    line-height: var(--leading-relaxed) !important;
+}
+
+/* Expander */
+.streamlit-expanderHeader {
+    font-family: var(--font-label) !important;
+    font-size: var(--type-scale-sm) !important;
+    font-weight: var(--weight-semibold) !important;
+    letter-spacing: var(--tracking-wide) !important;
+    background: rgba(30, 41, 59, 0.5) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 10px !important;
+}
+
+.streamlit-expanderContent {
+    font-family: var(--font-body) !important;
+    font-size: var(--type-scale-sm) !important;
+    line-height: var(--leading-normal) !important;
+    padding-top: 12px !important;
+}
+
+/* Alert/Info/Warning/Error messages */
+.stAlert {
+    font-family: var(--font-body) !important;
+    font-size: var(--type-scale-sm) !important;
+    line-height: var(--leading-normal) !important;
+    border-radius: 10px !important;
+    border: none !important;
+}
+
+.stAlert > div > div {
+    font-family: var(--font-body) !important;
+    font-size: var(--type-scale-sm) !important;
+    line-height: var(--leading-normal) !important;
+}
+
+/* Data Editor */
+.stDataEditor {
+    font-family: var(--font-body) !important;
+    font-size: var(--type-scale-sm) !important;
+    line-height: var(--leading-normal) !important;
+}
+
+.stDataEditor [data-testid="stTable"] {
+    font-family: var(--font-body) !important;
+}
+
+.stDataEditor thead th {
+    font-family: var(--font-label) !important;
+    font-size: var(--type-scale-xs) !important;
+    font-weight: var(--weight-semibold) !important;
+    letter-spacing: var(--tracking-wider) !important;
+    text-transform: uppercase !important;
+}
+
+.stDataEditor tbody td {
+    font-family: var(--font-body) !important;
+    font-size: var(--type-scale-sm) !important;
+}
+
+/* Ensure numeric columns in data editor use mono */
+.stDataEditor [data-testid="stTable"] td:nth-child(n+4) {
+    font-family: var(--font-metric) !important;
+    font-variant-numeric: tabular-nums !important;
+    font-weight: var(--weight-medium) !important;
+}
+
+/* Plotly chart text - ensure it respects our font */
+.js-plotly-plot .plotly .gtitle,
+.js-plotly-plot .plotly .xtitle,
+.js-plotly-plot .plotly .ytitle,
+.js-plotly-plot .plotly .legendtext,
+.js-plotly-plot .plotly .ticktext {
+    font-family: var(--font-body) !important;
+}
+
+.js-plotly-plot .plotly .gtitle {
+    font-family: var(--font-heading) !important;
+    font-weight: var(--weight-semibold) !important;
+}
+
+/* Markdown content */
+.stMarkdown p {
+    font-family: var(--font-body) !important;
+    font-size: var(--type-scale-base) !important;
+    line-height: var(--leading-relaxed) !important;
+    margin-bottom: 1rem !important;
+}
+
+.stMarkdown ul, .stMarkdown ol {
+    font-family: var(--font-body) !important;
+    font-size: var(--type-scale-base) !important;
+    line-height: var(--leading-relaxed) !important;
+    margin-bottom: 1rem !important;
+    padding-left: 1.5rem !important;
+}
+
+.stMarkdown li {
+    margin-bottom: 0.5rem !important;
+}
+
+.stMarkdown strong {
+    font-weight: var(--weight-semibold) !important;
+}
+
+.stMarkdown em {
+    font-style: italic !important;
 }
